@@ -1,0 +1,33 @@
+# =====================================================================
+# profiles.yml - une cible dbt par environnement
+# ---------------------------------------------------------------------
+# dbt Projects on Snowflake s'exécute DANS Snowflake avec la session
+# courante : ni compte, ni utilisateur, ni mot de passe ici (un contrôle
+# de la CI le vérifie à l'étape 2).
+# Le "schema" est le schéma par défaut ; les dossiers le surchargent
+# avec +schema (voir dbt_project.yml et macros/generate_schema_name.sql).
+# =====================================================================
+heliora_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      role: HELIORA_TRANSFORMATION
+      database: HELIORA_DEV
+      warehouse: HELIORA_WH_DBT_DEV
+      schema: SILVER
+      threads: 4
+    stage:
+      type: snowflake
+      role: HELIORA_TRANSFORMATION
+      database: HELIORA_STAGE
+      warehouse: HELIORA_WH_DBT_STAGE
+      schema: SILVER
+      threads: 4
+    prod:
+      type: snowflake
+      role: HELIORA_TRANSFORMATION
+      database: HELIORA_PROD
+      warehouse: HELIORA_WH_DBT_PROD
+      schema: SILVER
+      threads: 8

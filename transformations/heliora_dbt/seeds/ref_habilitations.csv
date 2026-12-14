@@ -1,0 +1,5 @@
+habilitation_code,habilitation_libelle,validite_mois,obligatoire_terrain
+BR,Habilitation electrique BR,36,true
+TRAV_HAUTEUR,Travail en hauteur,36,true
+QUALIPV,Qualification QualiPV,48,false
+SST,Sauveteur secouriste du travail,24,false

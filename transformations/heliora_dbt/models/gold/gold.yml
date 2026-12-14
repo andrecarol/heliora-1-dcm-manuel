@@ -1,0 +1,110 @@
+# =====================================================================
+# Documentation et tests de la couche GOLD
+# =====================================================================
+version: 2
+
+models:
+  - name: dim_agence
+    description: Dimension agence. Contrat dbt appliqué (colonnes et types garantis).
+    config:
+      contract:
+        enforced: true      # dbt refuse de créer la table si le SQL ne respecte pas ce schéma
+    columns:
+      - name: agence_code
+        data_type: varchar(10)
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: agence_nom
+        data_type: varchar(100)
+      - name: region
+        data_type: varchar(100)
+      - name: ouverte_le
+        data_type: date
+
+  - name: dim_mois
+    description: Dimension mois conforme (partagée par tous les faits mensuels).
+    columns:
+      - name: mois
+        data_tests: [unique, not_null]
+
+  - name: dim_calendrier
+    columns:
+      - name: date_jour
+        data_tests: [unique, not_null]
+
+  - name: dim_poste
+    columns:
+      - name: poste_code
+        data_tests: [unique, not_null]
+
+  - name: dim_collaborateur_scd2
+    description: Affectations successives (agence, poste) datées par les mouvements RH.
+    columns:
+      - name: collaborateur_sk
+        data_tests: [unique, not_null]
+      - name: valide_du
+        data_tests:
+          - periode_valide:
+              colonne_fin: valide_au
+
+  - name: fct_effectif_mensuel
+    description: Photo mensuelle des effectifs (collaborateur x mois). Salaire masqué hors RH.
+    data_tests:
+      - combinaison_unique:
+          colonnes: [matricule, mois]
+    columns:
+      - name: collaborateur_sk
+        description: Doit toujours trouver une version SCD2 (sinon la jointure point-in-time est cassée).
+        data_tests: [not_null]
+      - name: agence_code
+        data_tests:
+          - relationships:
+              to: ref('dim_agence')
+              field: agence_code
+      - name: mois
+        data_tests:
+          - relationships:
+              to: ref('dim_mois')
+              field: mois
+      - name: anciennete_mois
+        data_tests:
+          - not_null
+
+  - name: fct_absence_mensuelle
+    data_tests:
+      - combinaison_unique:
+          colonnes: [absence_id, mois]
+    columns:
+      - name: agence_code
+        data_tests: [not_null]
+
+  - name: fct_habilitation
+    columns:
+      - name: statut_habilitation
+        data_tests:
+          - accepted_values:
+              values: ["EXPIREE", "A_RENOUVELER", "VALIDE"]
+
+  - name: fct_chantier
+    columns:
+      - name: chantier_id
+        data_tests: [unique, not_null]
+      - name: agence_code
+        data_tests:
+          - relationships:
+              to: ref('dim_agence')
+              field: agence_code
+
+  - name: fct_intervention_chantier
+    data_tests:
+      - combinaison_unique:
+          colonnes: [chantier_id, matricule]
+    columns:
+      - name: collaborateur_sk
+        data_tests: [not_null]
+
+  - name: mart_pilotage_rh_mensuel
+    description: Tableau de bord RH par agence et par mois (remplacé à l'étape 3 par la vue sémantique).
+    data_tests:
+      - combinaison_unique:
+          colonnes: [agence_code, mois]

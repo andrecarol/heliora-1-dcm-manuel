@@ -1,0 +1,141 @@
+# =====================================================================
+# Tests de la couche SILVER
+# ---------------------------------------------------------------------
+# Leçon retenue : on teste la qualité AVANT de construire la Gold.
+# "dbt build" exécute les tests d'un modèle juste après lui ; si un test
+# en sévérité "error" échoue, TOUS les modèles qui en dépendent sont
+# ignorés (SKIP). Un salaire négatif bloque donc la Gold au lieu d'y
+# entrer : la production garde sa dernière version saine.
+#
+# Types de tests utilisés ici :
+#   * génériques natifs : unique, not_null, accepted_values, relationships
+#   * génériques MAISON : strictement_positif, periode_valide, combinaison_unique
+#   * options : where (filtre), severity / warn_if / error_if (seuils)
+# =====================================================================
+version: 2
+
+models:
+  - name: slv_agences
+    description: Agences HÉLIORA nettoyées.
+    columns:
+      - name: agence_code
+        data_tests: [unique, not_null]
+
+  - name: slv_collaborateurs
+    description: Dernière fiche SIRH de chaque collaborateur, JSON aplati. Salaire masqué hors RH.
+    columns:
+      - name: matricule
+        data_tests: [unique, not_null]
+      - name: type_contrat
+        data_tests:
+          - accepted_values:
+              values: ["CDI", "CDD", "ALTERNANCE", "INTERIM"]
+      - name: date_entree
+        data_tests:
+          - not_null
+          - periode_valide:
+              colonne_fin: date_sortie
+      - name: salaire_annuel_brut
+        description: Salaire annuel brut en euros (masqué hors HELIORA_LECTEUR_RH).
+        data_tests: [not_null, strictement_positif]
+      - name: motif_sortie
+        data_tests:
+          - accepted_values:
+              values: ["DEMISSION", "FIN_CDD", "RUPTURE_CONVENTIONNELLE", "LICENCIEMENT", "RETRAITE"]
+      - name: agence_code_sirh
+        data_tests:
+          - relationships:
+              to: ref('slv_agences')
+              field: agence_code
+
+  - name: slv_habilitations
+    data_tests:
+      - combinaison_unique:
+          colonnes: [matricule, habilitation_code]
+    columns:
+      - name: habilitation_code
+        data_tests:
+          - relationships:
+              to: ref('ref_habilitations')
+              field: habilitation_code
+      - name: obtenue_le
+        data_tests:
+          - periode_valide:
+              colonne_fin: expire_le
+
+  - name: slv_mouvements
+    columns:
+      - name: mouvement_id
+        data_tests: [unique, not_null]
+      - name: type_mouvement
+        data_tests:
+          - accepted_values:
+              values: ["EMBAUCHE", "PROMOTION", "MUTATION", "SORTIE"]
+      - name: matricule
+        data_tests:
+          - relationships:
+              to: ref('slv_collaborateurs')
+              field: matricule
+      - name: agence_code
+        data_tests:
+          - relationships:
+              to: ref('slv_agences')
+              field: agence_code
+      - name: poste_code
+        data_tests:
+          - relationships:
+              to: ref('ref_postes')
+              field: poste_code
+
+  - name: slv_absences
+    columns:
+      - name: absence_id
+        data_tests: [unique, not_null]
+      - name: motif
+        data_tests:
+          - accepted_values:
+              values: ["MALADIE", "ACCIDENT_TRAVAIL", "CONGES_PAYES", "FORMATION"]
+      - name: date_debut
+        data_tests:
+          - periode_valide:
+              colonne_fin: date_fin
+      - name: matricule
+        data_tests:
+          - relationships:
+              to: ref('slv_collaborateurs')
+              field: matricule
+
+  - name: slv_chantiers
+    columns:
+      - name: chantier_id
+        data_tests: [unique, not_null]
+      - name: statut
+        data_tests:
+          - accepted_values:
+              values: ["EN_COURS", "TERMINE", "ANNULE"]
+      - name: date_fin
+        data_tests:
+          # Option "where" : la date de fin n'est obligatoire que pour un chantier terminé.
+          - not_null:
+              config:
+                where: "statut = 'TERMINE'"
+      - name: puissance_kwc
+        data_tests: [strictement_positif]
+      - name: montant_ht
+        data_tests: [strictement_positif]
+      - name: agence_code
+        data_tests:
+          - relationships:
+              to: ref('slv_agences')
+              field: agence_code
+
+  - name: slv_chantier_equipes
+    data_tests:
+      - combinaison_unique:
+          colonnes: [chantier_id, matricule]
+    columns:
+      - name: matricule
+        data_tests:
+          - relationships:
+              to: ref('slv_collaborateurs')
+              field: matricule

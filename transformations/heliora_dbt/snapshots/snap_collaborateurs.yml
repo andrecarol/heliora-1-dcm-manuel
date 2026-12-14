@@ -1,0 +1,23 @@
+# =====================================================================
+# Snapshot dbt : historique TECHNIQUE (SCD2) des fiches SIRH
+# ---------------------------------------------------------------------
+# À chaque "dbt build", dbt compare la fiche courante à la dernière
+# version enregistrée. Si une colonne de check_cols a changé, il ferme
+# l'ancienne version (dbt_valid_to) et en ouvre une nouvelle.
+#
+# Différence avec dim_collaborateur_scd2 (Gold) :
+#   * le snapshot date les versions au moment où dbt les OBSERVE
+#     (historique d'audit : "qu'affichait le SIRH le 12 juin ?") ;
+#   * la dimension date les versions à la DATE D'EFFET métier
+#     (historique d'analyse : "dans quelle agence était H002 en juillet ?").
+# strategy: check -> compare les colonnes listées (pas de date fiable de
+# mise à jour dans le flux SIRH, donc pas de strategy: timestamp).
+# =====================================================================
+snapshots:
+  - name: snap_collaborateurs
+    relation: ref('slv_collaborateurs')
+    config:
+      unique_key: matricule
+      strategy: check
+      check_cols: [type_contrat, salaire_annuel_brut, agence_code_sirh, poste_code_sirh, date_sortie]
+    description: Historique des fiches SIRH (audit, paie). Accès réservé au rôle de transformation.

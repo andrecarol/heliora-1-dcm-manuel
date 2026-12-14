@@ -1,0 +1,65 @@
+# =====================================================================
+# dbt_project.yml - configuration du projet dbt HÉLIORA
+# ---------------------------------------------------------------------
+# Chemin dans le dépôt : transformations/heliora_dbt
+# (dans le workspace Snowflake : project_root = /transformations/heliora_dbt)
+#
+# Pourquoi aucun package (dbt_utils...) ? Un package impose "dbt deps",
+# donc un accès réseau sortant depuis Snowflake (external access
+# integration). Les quelques utilitaires nécessaires sont écrits en
+# macros maison dans macros/.
+# =====================================================================
+name: heliora_dbt
+version: "1.0.0"
+config-version: 2
+profile: heliora_dbt
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+# Variables réutilisables partout avec {{ var('nom') }}
+vars:
+  date_debut_calendrier: "2021-01-01"   # 1re agence ouverte en mars 2021
+  date_fin_calendrier: "2027-12-31"
+  seuil_absence_longue_jours: 90        # au-delà : alerte (test en WARN)
+  delai_alerte_habilitation_jours: 90   # habilitation "à renouveler"
+
+models:
+  heliora_dbt:
+    # -----------------------------------------------------------------
+    # SILVER : nettoyage, typage, aplatissement des JSON (3FN).
+    # Tables (et non vues) : la politique de masquage des salaires est
+    # posée sur une table par post-hook.
+    # -----------------------------------------------------------------
+    silver:
+      +schema: SILVER
+      +materialized: table
+      +tags: ["silver"]
+    # -----------------------------------------------------------------
+    # GOLD : étoile Kimball. "grants" redonne le SELECT aux lecteurs à
+    # CHAQUE build (les tables sont recréées, les droits seraient perdus).
+    # -----------------------------------------------------------------
+    gold:
+      +schema: GOLD
+      +materialized: table
+      +tags: ["gold"]
+      +grants:
+        select: ["HELIORA_LECTEUR_RH", "HELIORA_LECTEUR_METIER"]
+
+seeds:
+  heliora_dbt:
+    +schema: SILVER          # petits référentiels versionnés dans Git
+
+snapshots:
+  heliora_dbt:
+    +schema: SNAPSHOTS
+
+# Tests : les lignes en échec sont conservées dans le schéma AUDIT
+# (une table par test), pour enquêter sans relancer la requête.
+data_tests:
+  heliora_dbt:
+    +store_failures: true
+    +schema: AUDIT

@@ -1,0 +1,7 @@
+poste_code,poste_libelle,famille_poste,est_poste_terrain
+TECHNICIEN_POSE,Technicien de pose,TERRAIN,true
+CHEF_EQUIPE,Chef d'equipe,TERRAIN,true
+CHARGE_ETUDES,Charge d'etudes,SUPPORT,false
+COMMERCIAL,Commercial,SUPPORT,false
+ASSISTANT_ADMIN,Assistant administratif,SUPPORT,false
+RESPONSABLE_AGENCE,Responsable d'agence,ENCADREMENT,false

@@ -1,0 +1,71 @@
+# =====================================================================
+# HÉLIORA - Manifest DCM
+# ---------------------------------------------------------------------
+# Ce fichier est OBLIGATOIRE : il fait reconnaître le dossier comme un
+# projet DCM (Database Change Management). Il contient :
+#   1. les CIBLES (targets) : un environnement = un objet DCM PROJECT
+#      + un rôle propriétaire + un jeu de variables ;
+#   2. les VARIABLES Jinja (templating) lues dans sources/definitions.
+#
+# Les trois environnements partagent le MÊME code. Seules les variables
+# changent : c'est tout l'intérêt du templating.
+# =====================================================================
+
+manifest_version: 2
+type: DCM_PROJECT
+
+# Cible utilisée par défaut (bouton Plan du workspace sans choix explicite).
+default_target: HELIORA_DEV
+
+targets:
+  HELIORA_DEV:
+    # A REMPLACER : SELECT CURRENT_ORGANIZATION_NAME() || '-' || CURRENT_ACCOUNT_NAME();
+    account_identifier: MONORG-MONCOMPTE
+    project_name: PILOTAGE_DCM.PROJETS.HELIORA_DEV     # objet DCM PROJECT (créé par l'amorçage)
+    project_owner: HELIORA_DCM_DEV_OWNER               # rôle qui exécute Plan et Deploy
+    templating_config: DEV
+
+  HELIORA_STAGE:
+    account_identifier: MONORG-MONCOMPTE
+    project_name: PILOTAGE_DCM.PROJETS.HELIORA_STAGE
+    project_owner: HELIORA_DCM_STAGE_OWNER
+    templating_config: STAGE
+
+  HELIORA_PROD:
+    account_identifier: MONORG-MONCOMPTE
+    project_name: PILOTAGE_DCM.PROJETS.HELIORA_PROD
+    project_owner: HELIORA_DCM_PROD_OWNER
+    templating_config: PROD
+
+templating:
+  # -------------------------------------------------------------------
+  # Valeurs communes aux trois environnements ({{ nom }} dans le SQL).
+  # -------------------------------------------------------------------
+  defaults:
+    base_prefixe: HELIORA            # HELIORA_DEV, HELIORA_STAGE, HELIORA_PROD
+    taille_wh_chargement: XSMALL     # entrepôt des scripts de chargement Bronze
+    taille_wh_dbt: XSMALL            # entrepôt des transformations dbt
+    taille_wh_analyse: XSMALL        # entrepôt des analystes et de Cortex Analyst
+    mise_en_veille_s: 60             # secondes d'inactivité avant suspension
+    retention_jours: 1               # Time Travel
+    activer_qualite: false           # DMF : édition Enterprise uniquement
+    # Rôles autorisés à voir les salaires EN CLAIR (politique de masquage).
+    roles_salaire_en_clair: [HELIORA_TRANSFORMATION, HELIORA_LECTEUR_RH]
+
+  # -------------------------------------------------------------------
+  # Surcharges par environnement : seules les valeurs qui changent.
+  # -------------------------------------------------------------------
+  configurations:
+    DEV:
+      suffixe: _DEV
+      environnement: DEV
+    STAGE:
+      suffixe: _STAGE
+      environnement: STAGE
+      retention_jours: 3
+    PROD:
+      suffixe: _PROD
+      environnement: PROD
+      taille_wh_dbt: SMALL           # plus de puissance pour dbt en production
+      retention_jours: 7
+      mise_en_veille_s: 120

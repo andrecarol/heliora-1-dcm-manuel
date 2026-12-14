@@ -1,0 +1,53 @@
+# =====================================================================
+# TESTS UNITAIRES dbt (dbt 1.8 et plus)
+# ---------------------------------------------------------------------
+# Différence avec un test de données :
+#   * un test de DONNÉES vérifie les vraies données après construction ;
+#   * un test UNITAIRE vérifie la LOGIQUE SQL sur un petit jeu d'entrée
+#     écrit à la main (given), et compare au résultat attendu (expect).
+# Il s'exécute dans "dbt build", avant la construction du modèle : une
+# régression dans la logique bloque le modèle, même si les données
+# réelles n'exposent pas encore le cas.
+# Seules les colonnes utiles sont fournies ; les autres valent NULL.
+# Prérequis : les modèles parents doivent exister dans la base
+# (c'est le cas dans un dbt build, qui suit l'ordre du DAG).
+# =====================================================================
+unit_tests:
+
+  - name: ut_scd2_mutation_cree_deux_versions
+    description: >
+      Une embauche à Lyon puis une mutation à Nantes donnent deux versions ;
+      la première se termine la veille de la mutation.
+    model: dim_collaborateur_scd2
+    given:
+      - input: ref('slv_mouvements')
+        rows:
+          - {mouvement_id: 6, matricule: H004, type_mouvement: EMBAUCHE, date_effet: 2022-05-02, agence_code: LYO, poste_code: TECHNICIEN_POSE}
+          - {mouvement_id: 7, matricule: H004, type_mouvement: MUTATION, date_effet: 2024-09-01, agence_code: NAN, poste_code: TECHNICIEN_POSE}
+      - input: ref('slv_collaborateurs')
+        rows:
+          - {matricule: H004, prenom: Sofia, nom: ALMEIDA, date_sortie: null}
+    expect:
+      rows:
+        - {matricule: H004, agence_code: LYO, valide_du: 2022-05-02, valide_au: 2024-08-31, est_version_courante: false}
+        - {matricule: H004, agence_code: NAN, valide_du: 2024-09-01, valide_au: 9999-12-31, est_version_courante: true}
+
+  - name: ut_effectif_sortie_le_dernier_jour_du_mois
+    description: >
+      Un collaborateur sorti le 30 juin compte comme SORTIE de juin, n'est
+      plus présent en fin de mois, et n'apparaît plus en juillet.
+    model: fct_effectif_mensuel
+    given:
+      - input: ref('dim_mois')
+        rows:
+          - {mois: 2025-06-01, mois_fin: 2025-06-30, jours_ouvres: 21}
+          - {mois: 2025-07-01, mois_fin: 2025-07-31, jours_ouvres: 23}
+      - input: ref('slv_collaborateurs')
+        rows:
+          - {matricule: H003, type_contrat: CDI, date_entree: 2022-02-07, date_sortie: 2025-06-30, motif_sortie: DEMISSION, salaire_annuel_brut: 31200}
+      - input: ref('dim_collaborateur_scd2')
+        rows:
+          - {collaborateur_sk: sk_h003, matricule: H003, agence_code: LYO, poste_code: TECHNICIEN_POSE, valide_du: 2022-02-07, valide_au: 2025-06-30}
+    expect:
+      rows:
+        - {mois: 2025-06-01, matricule: H003, agence_code: LYO, est_present_fin_mois: false, est_entree_mois: false, est_sortie_mois: true, motif_sortie: DEMISSION, anciennete_mois: 40, salaire_mensuel_brut: 2600}

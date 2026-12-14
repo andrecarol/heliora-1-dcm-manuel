@@ -1,0 +1,23 @@
+# Seeds : petits référentiels gérés DANS Git (fichiers CSV), chargés par
+# "dbt seed" (inclus dans "dbt build"). Idéal pour des listes stables
+# maintenues par le métier, inutile pour des données volumineuses.
+version: 2
+seeds:
+  - name: ref_postes
+    description: Postes de l'entreprise et leur famille (terrain, support, encadrement).
+    config:
+      column_types: {est_poste_terrain: boolean}
+    columns:
+      - name: poste_code
+        data_tests: [unique, not_null]
+      - name: famille_poste
+        data_tests:
+          - accepted_values:
+              values: ["TERRAIN", "SUPPORT", "ENCADREMENT"]
+  - name: ref_habilitations
+    description: Habilitations et certifications suivies par la RH.
+    config:
+      column_types: {obligatoire_terrain: boolean}
+    columns:
+      - name: habilitation_code
+        data_tests: [unique, not_null]

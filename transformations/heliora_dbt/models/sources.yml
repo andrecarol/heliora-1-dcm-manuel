@@ -1,0 +1,35 @@
+# =====================================================================
+# Sources : déclaration des tables BRONZE créées par DCM.
+# ---------------------------------------------------------------------
+# On y fait référence avec {{ source('bronze', 'RAW_...') }} : dbt
+# connaît alors la dépendance (visible dans le DAG) et remplace par le
+# nom complet, propre à la cible : HELIORA_DEV.BRONZE.RAW_...
+#
+# freshness : "dbt source freshness" alerte si un flux n'a rien reçu
+# depuis trop longtemps (colonne CHARGE_LE). Utilisé par la surveillance
+# nocturne de l'étape 2.
+# =====================================================================
+version: 2
+
+sources:
+  - name: bronze
+    schema: BRONZE
+    loaded_at_field: CHARGE_LE
+    freshness:
+      warn_after: {count: 7, period: day}
+      error_after: {count: 30, period: day}
+    tables:
+      - name: RAW_AGENCES
+        description: Référentiel des agences.
+        freshness: null          # référentiel stable : pas de contrôle de fraîcheur
+      - name: RAW_SIRH_COLLABORATEURS
+        description: Fiches SIRH au format JSON (une par collaborateur et par lot).
+      - name: RAW_MOUVEMENTS
+        description: Mouvements RH (embauche, promotion, mutation, sortie).
+        columns:
+          - name: MOUVEMENT_ID
+            data_tests: [not_null]
+      - name: RAW_ABSENCES
+        description: Absences déclarées.
+      - name: RAW_CHANTIERS
+        description: Comptes rendus de chantier (JSON) de l'application terrain.

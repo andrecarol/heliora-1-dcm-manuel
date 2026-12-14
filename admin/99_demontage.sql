@@ -1,0 +1,18 @@
+-- =====================================================================
+-- admin/99_demontage.sql  -  ATTENTION : SUPPRIME TOUT LE PROJET
+-- ---------------------------------------------------------------------
+-- À utiliser seulement pour repartir de zéro. Après exécution, il faut
+-- rejouer amorcage/00_amorcage_compte.sql puis redéployer DCM dans
+-- chaque environnement (les droits des rôles recréés sont perdus).
+-- Décommente les lignes une fois que tu es SÛR.
+-- =====================================================================
+USE ROLE ACCOUNTADMIN;
+-- DROP DATABASE IF EXISTS HELIORA_DEV;
+-- DROP DATABASE IF EXISTS HELIORA_STAGE;
+-- DROP DATABASE IF EXISTS HELIORA_PROD;
+-- DROP WAREHOUSE IF EXISTS HELIORA_WH_CHARGEMENT_DEV;   -- idem _STAGE, _PROD
+-- DROP WAREHOUSE IF EXISTS HELIORA_WH_DBT_DEV;
+-- DROP WAREHOUSE IF EXISTS HELIORA_WH_ANALYSE_DEV;
+-- DROP DCM PROJECT IF EXISTS PILOTAGE_DCM.PROJETS.HELIORA_DEV;
+-- DROP DCM PROJECT IF EXISTS PILOTAGE_DCM.PROJETS.HELIORA_STAGE;
+-- DROP DCM PROJECT IF EXISTS PILOTAGE_DCM.PROJETS.HELIORA_PROD;
